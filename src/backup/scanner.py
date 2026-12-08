@@ -34,7 +34,7 @@ def scan(
                 path = Path(root) / name
                 try:
                     stat = path.stat()
-                    sha256 = hash_fichier(path) if with_hash else None
+                    sha256 = hash_fichier(str) if with_hash else None
                 except OSError as erreur:
                     logger.warning("Impossible de lire %s : %s", path, erreur)
                     continue
