@@ -11,14 +11,21 @@ logger = logging.getLogger(__name__)
 
 
 def deja_sauvegarde(fichier: Path, copie: Path) -> bool:
-    """Vrai si la copie existe déjà avec la même taille et la même date."""
+    """Vrai si la copie est deja la avec la meme taille et la meme date."""
+    # pas de copie, donc rien a comparer
     if not copie.exists():
         return False
-    infos_source = fichier.stat()
-    infos_copie = copie.stat()
-    meme_taille = infos_source.st_size == infos_copie.st_size
-    meme_date = int(infos_source.st_mtime) == int(infos_copie.st_mtime)
-    return meme_taille and meme_date
+
+    # on compare la taille
+    taille1 = fichier.stat().st_size
+    taille2 = copie.stat().st_size
+
+    # puis la date de modif
+    date1 = int(fichier.stat().st_mtime)
+    date2 = int(copie.stat().st_mtime)
+
+    # si tout est pareil on considere que c'est deja sauvegardé
+    return taille1 == taille2 and date1 == date2
 
 
 def faire_backup(
@@ -28,64 +35,68 @@ def faire_backup(
     horodatage: bool = True,
     incremental: bool = False,
 ) -> dict:
-    """Copie les fichiers de source vers destination en gardant l'arborescence.
-
-    Renvoie un résumé : dossier créé, nombre de fichiers copiés, ignorés et en erreur.
-    """
+    """Copie les fichiers vers la destination en gardant l'arborescence."""
     source = Path(source)
     destination = Path(destination)
 
-    if horodatage:
-        nom = "backup_" + datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        dossier_backup = destination / nom
+    if horodatage is True:
+        date = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        dossier_backup = destination / ("backup_" + date)
     else:
         dossier_backup = destination
 
     dossier_backup.mkdir(parents=True, exist_ok=True)
     logger.info("Sauvegarde de %s vers %s", source, dossier_backup)
 
-    copies = 0
-    ignores = 0
-    erreurs = 0
+    nb_copies = 0
+    nb_ignores = 0
+    nb_erreurs = 0
 
-    for info in tqdm(fichiers, desc="Sauvegarde", unit="fichier"):
-        fichier = Path(info.path)
+    # TODO: gerer aussi les liens symboliques un jour
+    for i in tqdm(range(len(fichiers)), desc="Sauvegarde", unit="fichier"):
+        fichier = Path(fichiers[i].path)
+
+        # atention, relative_to plante si le fichier est pas dans la source
         try:
             chemin_relatif = fichier.relative_to(source)
         except ValueError:
-            logger.warning("%s n'est pas dans %s, ignoré", fichier, source)
-            erreurs += 1
+            logger.warning("%s est pas dans %s, on l'ignore", fichier, source)
+            nb_erreurs = nb_erreurs + 1
             continue
 
         copie = dossier_backup / chemin_relatif
 
-        if incremental and deja_sauvegarde(fichier, copie):
-            ignores += 1
-            continue
-
         try:
-            copie.parent.mkdir(parents=True, exist_ok=True)
+            if incremental is True and deja_sauvegarde(fichier, copie):
+                logger.debug("deja sauvegarde : %s", chemin_relatif)
+                nb_ignores = nb_ignores + 1
+                continue
+            # on cree les dossiers avant, sinon copy2 sait pas ou ecrire
+            try:
+                copie.parent.mkdir(parents=True, exist_ok=True)
+            except OSError as erreur:
+                logger.debug("mkdir a echoue sur %s : %s", copie.parent, erreur)
             shutil.copy2(fichier, copie)
-            copies += 1
+            nb_copies = nb_copies + 1
         except PermissionError:
-            logger.error("Pas les droits pour copier %s", fichier)
-            erreurs += 1
+            logger.error("pas les droits pour copier %s", fichier)
+            nb_erreurs = nb_erreurs + 1
         except FileNotFoundError:
-            logger.error("%s a disparu pendant la sauvegarde", fichier)
-            erreurs += 1
+            logger.error("%s a disparu pendant la sauvgarde", fichier)
+            nb_erreurs = nb_erreurs + 1
         except OSError as erreur:
-            logger.error("Erreur sur %s : %s", fichier, erreur)
-            erreurs += 1
+            logger.error("erreur sur %s : %s", fichier, erreur)
+            nb_erreurs = nb_erreurs + 1
 
     logger.info(
-        "Terminé : %d copiés, %d ignorés, %d erreurs",
-        copies,
-        ignores,
-        erreurs,
+        "Termine : %d copies, %d ignores, %d erreurs",
+        nb_copies,
+        nb_ignores,
+        nb_erreurs,
     )
     return {
         "dossier": dossier_backup,
-        "copies": copies,
-        "ignores": ignores,
-        "erreurs": erreurs,
+        "copies": nb_copies,
+        "ignores": nb_ignores,
+        "erreurs": nb_erreurs,
     }
