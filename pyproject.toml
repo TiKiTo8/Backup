@@ -8,17 +8,14 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "mypy>=2.4.1",
-    "pytest>=9.2.0",
     "pyyaml>=6.0.4",
     "rich>=15.0.0",
-    "ruff>=0.17.6",
     "tqdm>=4.70.1",
     "typer>=0.29.3",
 ]
 
 [project.scripts]
-backup = "backup_tool.cli:app"
+backup = "backup.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
@@ -26,11 +23,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
-]
-
-[tool.uv.workspace]
-members = [
-    "backup-tool",
 ]
