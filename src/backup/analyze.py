@@ -26,7 +26,7 @@ def top_fichiers(fichiers: list[FileInfo], n: int = 10) -> list[FileInfo]:
 
 def par_extension(fichiers: list[FileInfo]) -> dict[str, dict[str, int]]:
     """Compte le nombre de fichiers et la taille totale pour chaque extension."""
-    resultat = {}
+    resultat: dict[str, dict[str, int]] = {}
     for fichier in fichiers:
         extension = fichier.extension
         if extension == "":

@@ -24,13 +24,13 @@ def trouver_doublons(fichiers: list[FileInfo]) -> list[list[FileInfo]]:
     seulement pour les fichiers qui ont la même taille qu'un autre.
     Le hash calculé est aussi rangé dans fichier.sha256.
     """
-    par_taille = {}
+    par_taille: dict[int, list[FileInfo]] = {}
     for fichier in fichiers:
         if fichier.size == 0:
             continue  # on ignore les fichiers vides
         par_taille.setdefault(fichier.size, []).append(fichier)
 
-    par_hash = {}
+    par_hash: dict[str, list[FileInfo]] = {}
     for groupe in par_taille.values():
         if len(groupe) < 2:
             continue

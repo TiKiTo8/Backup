@@ -44,7 +44,9 @@ def faire_backup(
     dossier_backup.mkdir(parents=True, exist_ok=True)
     logger.info("Sauvegarde de %s vers %s", source, dossier_backup)
 
-    resume = {"dossier": dossier_backup, "copies": 0, "ignores": 0, "erreurs": 0}
+    copies = 0
+    ignores = 0
+    erreurs = 0
 
     for info in tqdm(fichiers, desc="Sauvegarde", unit="fichier"):
         fichier = Path(info.path)
@@ -52,33 +54,38 @@ def faire_backup(
             chemin_relatif = fichier.relative_to(source)
         except ValueError:
             logger.warning("%s n'est pas dans %s, ignoré", fichier, source)
-            resume["erreurs"] += 1
+            erreurs += 1
             continue
 
         copie = dossier_backup / chemin_relatif
 
         if incremental and deja_sauvegarde(fichier, copie):
-            resume["ignores"] += 1
+            ignores += 1
             continue
 
         try:
             copie.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(fichier, copie)
-            resume["copies"] += 1
+            copies += 1
         except PermissionError:
             logger.error("Pas les droits pour copier %s", fichier)
-            resume["erreurs"] += 1
+            erreurs += 1
         except FileNotFoundError:
             logger.error("%s a disparu pendant la sauvegarde", fichier)
-            resume["erreurs"] += 1
+            erreurs += 1
         except OSError as erreur:
             logger.error("Erreur sur %s : %s", fichier, erreur)
-            resume["erreurs"] += 1
+            erreurs += 1
 
     logger.info(
         "Terminé : %d copiés, %d ignorés, %d erreurs",
-        resume["copies"],
-        resume["ignores"],
-        resume["erreurs"],
+        copies,
+        ignores,
+        erreurs,
     )
-    return resume
+    return {
+        "dossier": dossier_backup,
+        "copies": copies,
+        "ignores": ignores,
+        "erreurs": erreurs,
+    }
