@@ -6,6 +6,7 @@ from backup.models import FileInfo
 
 logger = logging.getLogger(__name__)
 
+
 # Ouvre la bdd et renvoie la connexion.
 
 def init_db(path: str) -> sqlite3.Connection:
@@ -26,6 +27,7 @@ def init_db(path: str) -> sqlite3.Connection:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_files_sha256 ON files(sha256)")
     conn.commit()
     return conn
+
 
 # Enregistre les fichiers en base et renvoie combien il y en a.
 def save_files(conn: sqlite3.Connection, files: Iterable[FileInfo]) -> int:
