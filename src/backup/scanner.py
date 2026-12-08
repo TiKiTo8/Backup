@@ -1,30 +1,49 @@
 import fnmatch
+import logging
+import mimetypes
 import os
 from collections.abc import Iterator
 from pathlib import Path
 
+from backup.dupes import hash_fichier
 from backup.models import FileInfo
+
+logger = logging.getLogger(__name__)
 
 
 def is_excluded(name: str, exclude: list[str]) -> bool:
     return any(fnmatch.fnmatch(name, pattern) for pattern in exclude)
 
 
-def scan(sources: list[str], exclude: list[str] | None = None) -> Iterator[FileInfo]:
+def log_walk_error(erreur: OSError) -> None:
+    logger.warning("Dossier illisible : %s", erreur)
+
+
+def scan(
+    sources: list[str],
+    exclude: list[str] | None = None,
+    with_hash: bool = False,
+) -> Iterator[FileInfo]:
     exclude = exclude or []
     for source in sources:
-        for root, dirs, files in os.walk(source):
+        for root, dirs, files in os.walk(source, onerror=log_walk_error):
             dirs[:] = [d for d in dirs if not is_excluded(d, exclude)]
             for name in files:
                 if is_excluded(name, exclude):
                     continue
                 path = Path(root) / name
-                stat = path.stat()
+                try:
+                    stat = path.stat()
+                    sha256 = hash_fichier(path) if with_hash else None
+                except OSError as erreur:
+                    logger.warning("Impossible de lire %s : %s", path, erreur)
+                    continue
+                mime, _ = mimetypes.guess_type(path)
                 yield FileInfo(
                     path=str(path),
                     size=stat.st_size,
                     mtime=stat.st_mtime,
                     extension=path.suffix.lower(),
-                    sha256=None,
-                    mime=None,
+                    sha256=sha256,
+                    mime=mime,
                 )
