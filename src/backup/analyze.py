@@ -1,4 +1,4 @@
-from pathlib import Path
+from backup.models import FileInfo
 
 
 def taille_lisible(octets: int) -> str:
@@ -11,25 +11,24 @@ def taille_lisible(octets: int) -> str:
     return f"{taille:.1f} To"
 
 
-def taille_totale(fichiers: list[Path]) -> int:
+def taille_totale(fichiers: list[FileInfo]) -> int:
     total = 0
     for fichier in fichiers:
-        total += fichier.stat().st_size
+        total += fichier.size
     return total
 
 
-def top_fichiers(fichiers: list[Path], n: int = 10) -> list[tuple[Path, int]]:
-    """Renvoie les n plus gros fichiers avec leur taille, du plus gros au plus petit."""
-    avec_taille = [(fichier, fichier.stat().st_size) for fichier in fichiers]
-    avec_taille.sort(key=lambda element: element[1], reverse=True)
-    return avec_taille[:n]
+def top_fichiers(fichiers: list[FileInfo], n: int = 10) -> list[FileInfo]:
+    """Renvoie les n plus gros fichiers, du plus gros au plus petit."""
+    tries = sorted(fichiers, key=lambda f: f.size, reverse=True)
+    return tries[:n]
 
 
-def par_extension(fichiers: list[Path]) -> dict[str, dict[str, int]]:
+def par_extension(fichiers: list[FileInfo]) -> dict[str, dict[str, int]]:
     """Compte le nombre de fichiers et la taille totale pour chaque extension."""
     resultat = {}
     for fichier in fichiers:
-        extension = fichier.suffix.lower()
+        extension = fichier.extension
         if extension == "":
             extension = "(aucune)"
 
@@ -37,7 +36,7 @@ def par_extension(fichiers: list[Path]) -> dict[str, dict[str, int]]:
             resultat[extension] = {"nombre": 0, "taille": 0}
 
         resultat[extension]["nombre"] += 1
-        resultat[extension]["taille"] += fichier.stat().st_size
+        resultat[extension]["taille"] += fichier.size
 
     # tri par taille totale, la plus grosse extension en premier
     trie = sorted(resultat.items(), key=lambda e: e[1]["taille"], reverse=True)

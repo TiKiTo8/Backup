@@ -5,6 +5,8 @@ from pathlib import Path
 
 from tqdm import tqdm
 
+from backup.models import FileInfo
+
 logger = logging.getLogger(__name__)
 
 
@@ -20,9 +22,9 @@ def deja_sauvegarde(fichier: Path, copie: Path) -> bool:
 
 
 def faire_backup(
-    fichiers: list[Path],
-    source: Path,
-    destination: Path,
+    fichiers: list[FileInfo],
+    source: str | Path,
+    destination: str | Path,
     horodatage: bool = True,
     incremental: bool = False,
 ) -> dict:
@@ -30,6 +32,9 @@ def faire_backup(
 
     Renvoie un résumé : dossier créé, nombre de fichiers copiés, ignorés et en erreur.
     """
+    source = Path(source)
+    destination = Path(destination)
+
     if horodatage:
         nom = "backup_" + datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         dossier_backup = destination / nom
@@ -41,7 +46,8 @@ def faire_backup(
 
     resume = {"dossier": dossier_backup, "copies": 0, "ignores": 0, "erreurs": 0}
 
-    for fichier in tqdm(fichiers, desc="Sauvegarde", unit="fichier"):
+    for info in tqdm(fichiers, desc="Sauvegarde", unit="fichier"):
+        fichier = Path(info.path)
         try:
             chemin_relatif = fichier.relative_to(source)
         except ValueError:

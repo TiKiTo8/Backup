@@ -1,4 +1,6 @@
 from backup.backup import faire_backup
+from backup.models import FileInfo
+from backup.scanner import scan
 
 
 def preparer_source(tmp_path):
@@ -6,7 +8,7 @@ def preparer_source(tmp_path):
     (source / "cours").mkdir(parents=True)
     (source / "a.txt").write_text("fichier a")
     (source / "cours" / "b.txt").write_text("fichier b")
-    return source, [source / "a.txt", source / "cours" / "b.txt"]
+    return source, list(scan([str(source)]))
 
 
 def test_arborescence_recreee(tmp_path):
@@ -46,7 +48,8 @@ def test_incremental_ignore_fichiers_inchanges(tmp_path):
 
 def test_fichier_disparu_compte_en_erreur(tmp_path):
     source, fichiers = preparer_source(tmp_path)
-    fichiers.append(source / "nexiste_pas.txt")
+    fantome = source / "nexiste_pas.txt"
+    fichiers.append(FileInfo(str(fantome), 10, 0.0, ".txt", None, None))
 
     resume = faire_backup(fichiers, source, tmp_path / "dest", horodatage=False)
 
